@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#851c3a">
+  <meta name="description" content="ระบบจัดการข้อมูลนักเรียนและบันทึกการเข้าเรียน">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <title>NR Attendance | ระบบเช็กชื่อเข้าเรียน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Bootstrap 5 CSS ผ่าน CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons ผ่าน CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- App Bar -->
+  <nav class="navbar appbar fixed-top shadow-sm">
+    <div class="container-fluid px-3 px-lg-4">
+      <button class="btn btn-light d-lg-none me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#quickMenu" aria-label="เปิดเมนูเพิ่มเติม">
+        <i class="bi bi-list fs-4"></i>
+      </button>
+      <a class="navbar-brand d-flex align-items-center gap-2" href="#" onclick="showPage('dashboard',document.querySelector('[data-page=dashboard]'));return false;">
+        <img class="brand-logo" src="photo/Logo.png" alt="โลโก้สถานศึกษา">
+        <span><strong>NR Attendance</strong><small class="d-block brand-subtitle">ระบบจัดการการเข้าเรียน</small></span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <span class="today-label d-none d-sm-inline" id="todayText"></span>
+        <span class="avatar"><i class="bi bi-person-fill"></i></span>
+        <span class="d-none d-md-inline small fw-medium">ผู้ดูแลระบบ</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Desktop Sidebar -->
+  <aside class="desktop-sidebar d-none d-lg-flex flex-column">
+    <div class="sidebar-heading">เมนูหลัก</div>
+    <button class="side-link active" data-page="dashboard" onclick="showPage('dashboard',this)"><i class="bi bi-grid-1x2-fill"></i> ภาพรวม</button>
+    <button class="side-link" data-page="students" onclick="showPage('students',this)"><i class="bi bi-people-fill"></i> นักเรียน</button>
+    <button class="side-link" data-page="attendance" onclick="showPage('attendance',this)"><i class="bi bi-calendar2-check-fill"></i> เช็กชื่อ</button>
+    <button class="side-link" data-page="reports" onclick="showPage('reports',this)"><i class="bi bi-bar-chart-fill"></i> รายงาน</button>
+    <div class="sidebar-note mt-auto"><i class="bi bi-shield-check me-1"></i> ข้อมูลจัดเก็บในเบราว์เซอร์นี้</div>
+  </aside>
+
+  <!-- Mobile Offcanvas -->
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="quickMenu" aria-labelledby="quickMenuLabel">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title" id="quickMenuLabel">เมนูระบบ</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="ปิด"></button>
+    </div>
+    <div class="offcanvas-body d-grid gap-2">
+      <button class="btn btn-light text-start" data-bs-dismiss="offcanvas" onclick="showPage('dashboard',document.querySelector('[data-page=dashboard]'))"><i class="bi bi-grid-1x2-fill me-2"></i>ภาพรวม</button>
+      <button class="btn btn-light text-start" data-bs-dismiss="offcanvas" onclick="showPage('students',document.querySelector('[data-page=students]'))"><i class="bi bi-people-fill me-2"></i>นักเรียน</button>
+      <button class="btn btn-light text-start" data-bs-dismiss="offcanvas" onclick="showPage('attendance',document.querySelector('[data-page=attendance]'))"><i class="bi bi-calendar2-check-fill me-2"></i>เช็กชื่อ</button>
+      <button class="btn btn-light text-start" data-bs-dismiss="offcanvas" onclick="showPage('reports',document.querySelector('[data-page=reports]'))"><i class="bi bi-bar-chart-fill me-2"></i>รายงาน</button>
+    </div>
+  </div>
+
+  <main class="app-main">
+    <div class="page-heading mb-4">
+      <div><div class="eyebrow">STUDENT MANAGEMENT</div><h1 id="pageTitle">ภาพรวมระบบ</h1><p class="text-secondary mb-0">จัดการข้อมูลและติดตามการเข้าเรียนได้ในที่เดียว</p></div>
+      <span class="date-chip"><i class="bi bi-calendar3 me-1"></i><span id="dateShort"></span></span>
+    </div>
+
+    <!-- Dashboard -->
+    <section class="page active" id="dashboard">
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-icon purple"><i class="bi bi-people-fill"></i></div><div class="stat-label">นักเรียนทั้งหมด</div><div class="stat-number" id="totalStudents">0</div><div class="stat-foot">รายชื่อในระบบ</div></div></div>
+        <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-icon green"><i class="bi bi-person-check-fill"></i></div><div class="stat-label">มาเรียน</div><div class="stat-number text-success" id="totalPresent">0</div><div class="stat-foot">บันทึกของวันที่เลือก</div></div></div>
+        <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-icon red"><i class="bi bi-person-x-fill"></i></div><div class="stat-label">ขาดเรียน</div><div class="stat-number text-danger" id="totalAbsent">0</div><div class="stat-foot">บันทึกของวันที่เลือก</div></div></div>
+        <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-icon orange"><i class="bi bi-clock-fill"></i></div><div class="stat-label">มาสาย / ลากิจ</div><div class="stat-number text-warning" id="totalOther">0</div><div class="stat-foot">บันทึกของวันที่เลือก</div></div></div>
+      </div>
+      <div class="content-card">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+          <div><h2 class="card-title mb-1">สรุปการเข้าเรียน</h2><p class="text-secondary small mb-0">ตรวจสอบสถานะของนักเรียนตามวันที่</p></div>
+          <input type="date" class="form-control date-input" id="dashboardDate" onchange="renderAll()">
+        </div>
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>รหัสนักเรียน</th><th>ชื่อ - นามสกุล</th><th>สถานะ</th></tr></thead><tbody id="dashboardTable"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- Students -->
+    <section class="page" id="students">
+      <div class="content-card">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+          <div><h2 class="card-title mb-1">จัดการข้อมูลนักเรียน</h2><p class="text-secondary small mb-0">เพิ่ม ค้นหา และลบรายชื่อนักเรียน</p></div>
+          <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#studentModal"><i class="bi bi-plus-lg me-1"></i> เพิ่มนักเรียน</button>
+        </div>
+        <div class="mb-3"><input type="search" class="form-control search-input" id="studentSearch" placeholder="ค้นหาชื่อหรือรหัสนักเรียน..." oninput="renderStudents()"></div>
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>รหัส</th><th>ชื่อ - นามสกุล</th><th>จัดการ</th></tr></thead><tbody id="studentTable"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- Attendance -->
+    <section class="page" id="attendance">
+      <div class="content-card">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+          <div><h2 class="card-title mb-1">เช็กชื่อเข้าเรียน</h2><p class="text-secondary small mb-0">เลือกวันที่และบันทึกสถานะของนักเรียน</p></div>
+          <input type="date" class="form-control date-input" id="attendanceDate" onchange="renderAttendance()">
+        </div>
+        <div class="mb-3"><input type="search" class="form-control search-input" id="attendanceSearch" placeholder="ค้นหานักเรียน..." oninput="renderAttendance()"></div>
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>รหัสนักเรียน</th><th>ชื่อ - นามสกุล</th><th>สถานะการเข้าเรียน</th></tr></thead><tbody id="attendanceTable"></tbody></table></div>
+        <div class="alert alert-info small mb-0"><i class="bi bi-info-circle me-1"></i> เมื่อเปลี่ยนสถานะ ระบบจะบันทึกข้อมูลในเบราว์เซอร์นี้โดยอัตโนมัติ</div>
+      </div>
+    </section>
+
+    <!-- Reports -->
+    <section class="page" id="reports">
+      <div class="content-card mb-3">
+        <h2 class="card-title mb-1">รายงานการเข้าเรียน</h2><p class="text-secondary small">สรุปข้อมูลตามช่วงวันที่ที่เลือก</p>
+        <div class="row g-2 align-items-end mb-3">
+          <div class="col-12 col-md-4"><label class="form-label small">ตั้งแต่วันที่</label><input type="date" class="form-control" id="reportStart"></div>
+          <div class="col-12 col-md-4"><label class="form-label small">ถึงวันที่</label><input type="date" class="form-control" id="reportEnd"></div>
+          <div class="col-12 col-md-4"><button class="btn btn-brand w-100" onclick="generateReport()"><i class="bi bi-search me-1"></i> สร้างรายงาน</button></div>
+        </div>
+        <div class="row g-3">
+          <div class="col-6 col-lg-3"><div class="report-tile"><span>มาเรียน</span><strong class="text-success" id="reportPresent">0</strong></div></div>
+          <div class="col-6 col-lg-3"><div class="report-tile"><span>ขาดเรียน</span><strong class="text-danger" id="reportAbsent">0</strong></div></div>
+          <div class="col-6 col-lg-3"><div class="report-tile"><span>ลากิจ</span><strong class="text-warning" id="reportLeave">0</strong></div></div>
+          <div class="col-6 col-lg-3"><div class="report-tile"><span>มาสาย</span><strong class="text-primary" id="reportLate">0</strong></div></div>
+        </div>
+      </div>
+      <div class="content-card">
+        <h2 class="card-title mb-3">จัดการข้อมูลสำรอง</h2>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-outline-brand" onclick="exportCSV()"><i class="bi bi-filetype-csv me-1"></i> ส่งออก CSV</button>
+          <button class="btn btn-outline-secondary" onclick="backupJSON()"><i class="bi bi-download me-1"></i> สำรอง JSON</button>
+          <button class="btn btn-outline-secondary" onclick="document.getElementById('restoreFile').click()"><i class="bi bi-upload me-1"></i> กู้คืน JSON</button>
+          <input type="file" id="restoreFile" accept=".json,application/json" class="d-none" onchange="restoreJSON(event)">
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav fixed-bottom d-lg-none shadow-lg" aria-label="เมนูหลัก">
+    <button class="bottom-link active" data-page="dashboard" onclick="showPage('dashboard',this)"><i class="bi bi-grid-1x2-fill"></i><span>ภาพรวม</span></button>
+    <button class="bottom-link" data-page="students" onclick="showPage('students',this)"><i class="bi bi-people-fill"></i><span>นักเรียน</span></button>
+    <button class="bottom-link" data-page="attendance" onclick="showPage('attendance',this)"><i class="bi bi-calendar2-check-fill"></i><span>เช็กชื่อ</span></button>
+    <button class="bottom-link" data-page="reports" onclick="showPage('reports',this)"><i class="bi bi-bar-chart-fill"></i><span>รายงาน</span></button>
+  </nav>
+
+  <!-- Add Student Modal -->
+  <div class="modal fade" id="studentModal" tabindex="-1" aria-labelledby="studentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <form id="studentForm">
+        <div class="modal-header"><h5 class="modal-title" id="studentModalLabel"><i class="bi bi-person-plus me-2"></i>เพิ่มนักเรียน</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button></div>
+        <div class="modal-body">
+          <label for="newStudentId" class="form-label">รหัสนักเรียน</label><input id="newStudentId" class="form-control mb-3" required maxlength="30" placeholder="เช่น 12345">
+          <label for="newStudentName" class="form-label">ชื่อ - นามสกุล</label><input id="newStudentName" class="form-control" required maxlength="100" placeholder="กรอกชื่อและนามสกุล">
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">ยกเลิก</button><button type="submit" class="btn btn-brand">บันทึกข้อมูล</button></div>
+      </form>
+    </div></div>
+  </div>
+
+  <div class="toast-container position-fixed top-0 end-0 p-3">
+    <div id="appToast" class="toast align-items-center text-bg-success border-0" role="status" aria-live="polite" aria-atomic="true">
+      <div class="d-flex"><div class="toast-body" id="toastMessage">บันทึกข้อมูลเรียบร้อย</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="ปิด"></button></div>
+    </div>
+  </div>
+
+  <!-- Bootstrap Bundle includes Popper and required JS components -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="app.js" defer></script>
+  <script src="js/script.js" defer></script>
+</body>
+</html>
